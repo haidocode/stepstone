@@ -11,15 +11,9 @@ const nav=navigator,lite=(nav.hardwareConcurrency||8)<=4||(nav.deviceMemory||8)<
 if(lite)document.documentElement.classList.add('lite');
 const M={reduce,lite};window.Motion=M;
 
-/* ---------- smooth scroll (desktop mouse only) ---------- */
-function initLenis(){
-  if(reduce||!fine||!window.Lenis||M.lenis)return;
-  M.lenis=new Lenis({duration:1.05,easing:t=>1-Math.pow(1-t,4),smoothWheel:true});
-  const raf=t=>{M.lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf);
-}
-window.__lenisLoaded=initLenis;
-M.top=()=>{if(M.lenis)M.lenis.scrollTo(0,{immediate:true,force:true});window.scrollTo(0,0)};
-M.scrollTo=el=>{if(M.lenis)M.lenis.scrollTo(el,{offset:-90,duration:1.2});else el.scrollIntoView({behavior:reduce?'auto':'smooth'})};
+/* ---------- scrolling: native (fastest, never lags) ---------- */
+M.top=()=>window.scrollTo(0,0);
+M.scrollTo=el=>el.scrollIntoView({behavior:reduce?'auto':'smooth'});
 
 /* ---------- page transition: old page lifts away while the new one settles ---------- */
 M.leave=function(main){
@@ -159,5 +153,4 @@ document.addEventListener('pointerdown',e=>{
   if(p&&!reduce){const s=$('.peb',p);s&&s.animate([{scale:'1'},{scale:'.92 .86'},{scale:'1.04 1.02'},{scale:'1'}],{duration:420,easing:'cubic-bezier(.3,.7,.4,1)'})}
 },{passive:true});
 
-if(document.readyState!=='loading')initLenis();else document.addEventListener('DOMContentLoaded',initLenis);
 })();

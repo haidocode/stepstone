@@ -24,7 +24,7 @@ function init(){
   const lite=!!(window.Motion&&Motion.lite);
   try{renderer=new T.WebGLRenderer({antialias:!lite,alpha:true,powerPreference:'default'})}catch(e){return false}
   if(!renderer.getContext())return false;
-  let dpr=Math.min(lite?1.5:2,window.devicePixelRatio||1);
+  let dpr=Math.min(lite?1.25:1.5,window.devicePixelRatio||1);
   renderer.setPixelRatio(dpr);
   renderer.outputEncoding=T.sRGBEncoding;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
@@ -55,7 +55,7 @@ function init(){
     const raw=t-st.last,dt=Math.min(.05,raw/1000);
     // adaptive resolution: if frames are slow, render fewer pixels (looks the same at this size)
     st.ema+=(raw-st.ema)*.05;st.n++;
-    if(st.n>90&&st.ema>24&&dpr>1){dpr=Math.max(1,dpr-.35);renderer.setPixelRatio(dpr);Stone.size();st.n=0}
+    if(st.n>60&&st.ema>20&&dpr>1){dpr=Math.max(1,dpr-.35);renderer.setPixelRatio(dpr);Stone.size();st.n=0}
     else if(st.n>90&&st.ema>30&&dpr<=1)st.skip=true;
     if(st.skip&&(st.odd^=1)){requestAnimationFrame(frame);return}
     st.last=t;st.t+=dt;
@@ -72,7 +72,7 @@ function init(){
     pivot.position.y=st.drop+bob-st.scroll*.35;
     const sq=1+Math.sin(st.t*28)*.025*st.squash;pivot.scale.set(1/sq,sq,1/sq);
     if(Math.abs(Stone.pTarget-Stone.polish)>.001){Stone.polish+=(Stone.pTarget-Stone.polish)*Math.min(1,dt*1.6);applyPolish(Stone.polish)}
-    if(Stone.el)Stone.el.style.setProperty('--lift',Math.max(0,pivot.position.y+.05).toFixed(3));
+    const lf=Math.max(0,pivot.position.y+.05).toFixed(2);if(Stone.el&&lf!==st.lf){st.lf=lf;Stone.el.style.setProperty('--lift',lf)}
     renderer.render(scene,cam);requestAnimationFrame(frame);
   }
   Stone.start=()=>{if(st.run||!model)return;st.run=true;st.last=performance.now();requestAnimationFrame(frame)};
@@ -122,25 +122,8 @@ Stone.attach=function(stage,p,first){
   Stone.ro.disconnect();Stone.ro.observe(stage);Stone.io.disconnect();Stone.io.observe(stage);Stone.size();
 };
 
-/* ---------- stone cursor: a real slate shard, tip = hotspot ---------- */
-if(matchMedia('(hover:hover) and (pointer:fine)').matches){
-  const el=document.createElement('div');el.id='cursor';el.className='hide';
-  el.innerHTML='<img src="assets/cursor.png" alt="" draggable="false">';
-  document.addEventListener('DOMContentLoaded',()=>{document.body.appendChild(el);document.documentElement.classList.add('stone-cursor')});
-  let x=-100,y=-100,px=-100,rot=0,raf=0;
-  const tick=()=>{raf=0;const vx=x-px;px=x;
-    rot+=((reduce?0:Math.max(-22,Math.min(22,vx*1.8)))-rot)*.16;
-    el.style.transform=`translate3d(${x}px,${y}px,0) rotate(${rot.toFixed(2)}deg)`;
-    if(Math.abs(rot)>.05)raf=requestAnimationFrame(tick)};
-  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;x=e.clientX;y=e.clientY;
-    const t=e.target,txt=t.closest&&t.closest('input,textarea,iframe,[contenteditable]');
-    el.classList.toggle('hide',!!txt);
-    el.classList.toggle('hover',!!(t.closest&&t.closest('a,button,summary,label,select,[role=button],canvas,.mt,.tok')));
-    if(!raf)raf=requestAnimationFrame(tick)},{passive:true});
-  addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;el.classList.add('down');
-    if(!reduce&&window.Motion)Motion.chips(e.clientX,e.clientY,5,.55)});
-  addEventListener('pointerup',()=>el.classList.remove('down'));
-  document.addEventListener('mouseleave',()=>el.classList.add('hide'));
-  addEventListener('blur',()=>el.classList.add('hide'));
+/* ---------- cursor: native CSS cursor (drawn by the OS, never lags); chips on click ---------- */
+if(matchMedia('(hover:hover) and (pointer:fine)').matches&&!reduce){
+  addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&window.Motion)Motion.chips(e.clientX,e.clientY,5,.55)},{passive:true});
 }
 })();
