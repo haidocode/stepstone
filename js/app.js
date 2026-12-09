@@ -87,13 +87,16 @@ function toast(t){const el=document.createElement('div');el.className='toast';el
 function chrome(view){
   $$('[data-nav]').forEach(a=>{if(a.dataset.nav===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const s=streak(),hot=S.days.includes(today());
+  window.Motion&&Motion.nav();
   $('#stats').innerHTML=`<span class="pill${hot?' hot':''}" title="Días seguidos practicando">${I.streak}${s}<span class="sr"> días seguidos</span></span><span class="pill" title="Lecciones completadas">${doneCount()}/${LESSONS.length}<span class="sr"> lecciones</span></span>`;
 }
+const MO=window.Motion||{leave(){},enter(){},top(){scrollTo(0,0)},chips(){},burstFrom(){}};
 function show(html,view,focus){
+  MO.leave(main);
   document.body.classList.toggle('focus',!!focus);
   if(window.Stone&&Stone.stop&&view!=='home')Stone.stop();
   main.innerHTML=html;main.classList.remove('enter');void main.offsetWidth;main.classList.add('enter');
-  chrome(view);window.scrollTo(0,0);
+  chrome(view);MO.top();MO.enter(main);
 }
 const footer=()=>`<footer class="foot"><div class="wrap"><span>Stepstone. Inglés desde cero para 1º de Gestión Administrativa.</span><span>Los vídeos son de sus autores en YouTube.</span></div></footer>`;
 
@@ -109,18 +112,18 @@ function home(){
     <p class="sub">${LESSONS.length} lecciones cortas: la teoría explicada en español, ejemplos en inglés que puedes escuchar y práctica en la que escribes de verdad. Cada lección pule un poco tu piedra.</p>
     <div class="cta"><a class="btn primary" href="${ctaHref}">${esc(cta)}</a><a class="btn ghost" href="#ayuda">Cómo funciona</a></div>
     <div class="kpis">
-      <div class="kpi"><b>${streak()}</b><span>${streak()===1?'día seguido':'días seguidos'}</span></div>
-      <div class="kpi"><b>${dc}<small style="font-size:.55em;color:var(--ink2)">/${LESSONS.length}</small></b><span>lecciones hechas</span></div>
-      <div class="kpi"><b>${Math.round(p*100)} %</b><span>piedra pulida</span></div>
+      <div class="kpi"><b data-count="${streak()}">0</b><span>${streak()===1?'día seguido':'días seguidos'}</span></div>
+      <div class="kpi"><b><span data-count="${dc}">0</span><small style="font-size:.55em;color:var(--ink2)">/${LESSONS.length}</small></b><span>lecciones hechas</span></div>
+      <div class="kpi"><b data-count="${Math.round(p*100)}" data-suf=" %">0 %</b><span>piedra pulida</span></div>
     </div>
   </div>
-  <div class="stone-stage" id="stage"><p class="stone-cap">Tu piedra está pulida al <b>${Math.round(p*100)} %</b>. Arrástrala para girarla.</p></div>
+  <div class="stone-stage" id="stage"><span class="stone-wait" aria-hidden="true">${pebble(0,false,false)}</span><p class="stone-cap">Tu piedra está pulida al <b>${Math.round(p*100)} %</b>. Arrástrala para girarla.</p></div>
   </div></section>
   <section class="path" id="camino"><div class="wrap">
   <div class="path-head"><h2>El camino</h2><p>Seis unidades, de las letras a tus primeras llamadas en inglés. Sigue el orden o salta a la lección que necesites.</p></div>`;
   COURSE.forEach((u,ui)=>{
     const ls=u.lessons,d=ls.filter(l=>S.done[l.id]).length;
-    h+=`<div class="unit"><div class="unit-info"><p class="unit-no">Unidad ${ui+1}</p><h3>${u.t}</h3><p>${u.d}</p><div class="unit-bar"><i style="transform:scaleX(${d/ls.length})"></i></div><p class="unit-count">${d} de ${ls.length} lecciones</p></div><ol class="stones">`;
+    h+=`<div class="unit"><div class="unit-info"><p class="unit-no">Unidad ${ui+1}</p><h3>${u.t}</h3><p>${u.d}</p><div class="unit-bar"><i style="--v:${d/ls.length}"></i></div><p class="unit-count">${d} de ${ls.length} lecciones</p></div><ol class="stones">`;
     ls.forEach((l,i)=>{
       const dn=S.done[l.id],cur=nx===l;
       const meta=dn?`<span class="tag sage">${I.check.replace('viewBox','width="16" height="16" viewBox')} ${Math.round(dn.best*100)} %</span>`:cur?'<span class="tag sky">Siguiente</span>':`<span class="min">${l.min} min</span>`;
@@ -130,13 +133,13 @@ function home(){
   });
   h+=`<div class="exam-band">${pebble(99,S.exam>=.7,false)}<div><h3>Examen final</h3><p>Treinta preguntas de todo el curso. Con un 70 % consigues tu diploma de Stepstone.</p></div><a class="btn primary" href="#examen">${S.exam>=.7?'Ver mi diploma':'Ir al examen'}</a></div></div></section>`+footer();
   show(h,'home');
-  mountStone(p);
+  mountStone(p,first);
 }
-function mountStone(p){
+function mountStone(p,first){
   const stage=$('#stage');if(!stage)return;
-  if(window.THREE&&window.Stone)Stone.attach(stage,p);
-  else{window.__threeLoaded=()=>{const s=$('#stage');if(s)Stone.attach(s,polish())};
-    setTimeout(()=>{const s=$('#stage');if(s&&!window.THREE&&!s.querySelector('.stone-fallback'))s.insertAdjacentHTML('afterbegin','<div class="stone-fallback">'+pebble(5,p>.5,false)+'</div>')},5000)}
+  if(window.THREE&&THREE.GLTFLoader&&window.Stone)Stone.attach(stage,p,first);
+  else{window.__threeLoaded=()=>{const s=$('#stage');if(s)Stone.attach(s,polish(),true)};
+    setTimeout(()=>{const s=$('#stage');if(s&&!window.THREE&&!s.querySelector('.stone-fallback')){s.insertAdjacentHTML('afterbegin','<div class="stone-fallback">'+pebble(0,p>.5,false)+'</div>');s.classList.add('loaded')}},6000)}
 }
 
 /* ---------- lesson ---------- */
@@ -169,12 +172,13 @@ function lesson(id){
    <section><h2>Vídeo de apoyo</h2><p style="color:var(--ink2);margin-bottom:16px">La misma idea explicada por otro profesor. ${l.video.length>1?'Elige el que prefieras.':''}</p><div class="videos">${l.video.map(v=>`<div class="video"><button class="yt" data-yt="${v[0]}" aria-label="Reproducir vídeo: ${esc(v[1])}"><img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt="" loading="lazy"><span class="play"><span>${I.play}</span></span></button><div class="cap"><b>${esc(v[1])}</b><span>${esc(v[2])}</span></div></div>`).join('')}</div></section>
    <section><h2>Dudas frecuentes</h2><div class="faq">${l.faq.map(f=>`<details><summary>${f[0]}</summary><div class="ans">${f[1]}</div></details>`).join('')}</div></section>
    <div class="lesson-end"><div><h3>¿Lista la teoría?</h3><p>${l.ex.length} ejercicios. Los fallos se repiten al final.</p></div><a class="btn primary" href="#p-${l.id}">Empezar la práctica</a></div>
-   ${nxt?`<p style="margin:-40px 0 70px;text-align:center"><a class="btn ghost" href="#l-${nxt.id}">Siguiente lección: ${nxt.t}</a></p>`:''}
+   ${nxt?`<p class="next-link" style="margin:-40px 0 70px;text-align:center"><a class="btn ghost" href="#l-${nxt.id}">Siguiente lección: ${nxt.t}</a></p>`:''}
   </article>`+footer();
   show(h,'home');
 }
 document.addEventListener('click',e=>{
   const y=e.target.closest('[data-yt]');
+  if(y&&location.protocol==='file:'){window.open('https://www.youtube.com/watch?v='+y.dataset.yt,'_blank','noopener');return}
   if(y){y.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${y.dataset.yt}?autoplay=1&rel=0&hl=es" title="Vídeo de YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;y.removeAttribute('data-yt');y.style.cursor='auto';return}
   const c=e.target.closest('[data-copy]');
   if(c){const t=[...c.closest('.mail').querySelectorAll('.subj span,.body p')].map(x=>x.textContent).join('\n\n');navigator.clipboard?.writeText(t).then(()=>toast('Correo copiado'),()=>toast('No se pudo copiar'))}
@@ -194,7 +198,7 @@ function startSession(cfg){
 }
 function progress(){
   const done=Math.min(P.pos,P.total);
-  $('.p-track i').style.transform=`scaleX(${done/P.total})`;
+  const tr=$('.p-track i');tr.style.transform=`scaleX(${done/P.total})`;if(done){tr.classList.remove('glint');void tr.offsetWidth;tr.classList.add('glint')}
   $('.p-track').setAttribute('aria-valuenow',done);
   $('.p-count').textContent=P.pos<P.total?`${P.pos+1}/${P.total}`:'Repaso';
 }
@@ -208,7 +212,7 @@ function render(){
   let h='';
   if(it.k==='c'){
     P.state.opts=shuffle(it.o.map((t,i)=>({t,i})));
-    h=`<p class="q">${qhtml(it.q)}</p><div class="opts" role="group" aria-label="Opciones">${P.state.opts.map((o,j)=>`<button class="opt" data-j="${j}" aria-pressed="false"><span class="k">${j+1}</span><span>${o.t}</span></button>`).join('')}</div>`;
+    h=`<p class="q">${qhtml(it.q)}</p><div class="opts" role="group" aria-label="Opciones">${P.state.opts.map((o,j)=>`<button class="opt" data-j="${j}" aria-pressed="false" style="--i:${j}"><span class="k">${j+1}</span><span>${o.t}</span></button>`).join('')}</div>`;
   }else if(it.k==='w'){
     const [a,b]=it.q.split('___');
     h=`<p class="q">${qhtml(a)}<input class="inl" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Escribe la palabra que falta">${qhtml(b||'')}</p>`;
@@ -220,7 +224,7 @@ function render(){
     h=`<p class="q es">Forma la frase en inglés${/\?$/.test(it.a)?' (es una pregunta)':''}</p><div class="answer-line" id="line" aria-label="Tu frase"></div><div class="pool" id="pool" aria-label="Palabras disponibles"></div>`;
   }else if(it.k==='m'){
     P.state={L:shuffle(it.p.map((x,i)=>({t:x[0],i}))),R:shuffle(it.p.map((x,i)=>({t:x[1],i}))),sel:null,left:it.p.length,miss:0};
-    h=`<p class="q es">Toca una palabra de cada columna</p><div class="match"><div class="col">${P.state.L.map(x=>`<button class="mt" data-side="L" data-i="${x.i}" aria-pressed="false">${x.t}</button>`).join('')}</div><div class="col">${P.state.R.map(x=>`<button class="mt" data-side="R" data-i="${x.i}" aria-pressed="false">${x.t}</button>`).join('')}</div></div>`;
+    h=`<p class="q es">Toca una palabra de cada columna</p><div class="match"><div class="col">${P.state.L.map(x=>`<button class="mt" data-side="L" data-i="${x.i}" aria-pressed="false" style="--i:${x.i}">${x.t}</button>`).join('')}</div><div class="col">${P.state.R.map(x=>`<button class="mt" data-side="R" data-i="${x.i}" aria-pressed="false">${x.t}</button>`).join('')}</div></div>`;
   }else if(it.k==='l'){
     h=`<div class="listen"><button class="big-play" data-say="${esc(it.a)}" aria-label="Escuchar">${I.spk}</button><button class="btn soft" data-say="${esc(it.a)}" data-rate=".6">${I.slow} Más despacio</button></div><input class="field" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${it.sp?'Escribe las letras o números':'Escribe lo que oyes'}" aria-label="Lo que oyes">`;
   }
@@ -285,6 +289,8 @@ function finishCheck(ok,sol,why,yours,speak){
    ${why?`<div class="why">${sol===null?'':'<b>Por qué</b>: '}${why}</div>`:''}
    <div class="row"><button class="btn ${ok?'ok':'no'}" id="cont">Continuar</button></div></div>`;
   document.body.appendChild(sh);
+  if(ok)setTimeout(()=>MO.burstFrom(sh.querySelector('h3 svg'),10,1.6),160);
+  else{const c=$('#card');c&&c.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(8px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],{duration:380,easing:'ease-in-out'})}
   setTimeout(()=>$('#cont')?.focus({preventScroll:true}),80);
   $('#cont').onclick=advance;
 }
@@ -328,9 +334,12 @@ function finish(){
   else if(cfg.exam)acts=sc>=.7?'<a class="btn primary" href="#examen">Conseguir mi diploma</a>':'<button class="btn primary" data-again>Repetir el examen</button><a class="btn ghost" href="#inicio">Repasar lecciones</a>';
   else acts='<button class="btn primary" data-again>Otra ronda</button><a class="btn ghost" href="#verbos">Volver a Verbos</a>';
   const seed=cfg.lesson?byId(cfg.lesson).n:7;
-  main.innerHTML=`<section class="result enter" aria-live="polite">${pebble(seed,sc>=.7,false).replace('class="peb"','class="peb polish-anim"')}
+  MO.leave(main);MO.top();
+  main.innerHTML=`<section class="result enter" aria-live="polite"><div class="res-stone${sc>=.7?' shine':''}">${pebble(seed,sc>=.7,false)}</div>
    <h1>${cfg.exam&&sc>=.7?'¡Aprobado!':title}</h1><p class="score" data-to="${pct}">0 %</p><p>${P.correct} de ${P.total} a la primera. ${cfg.exam?(sc>=.7?'Ya puedes descargar tu diploma.':'Necesitas un 70 % para el diploma.'):msg}</p><div class="acts">${acts}</div></section>`;
-  const el=$('.score'),t0=performance.now();(function tick(t){const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=Math.round(pct*e)+' %';if(k<1)requestAnimationFrame(tick)})(t0);
+  const el=$('.score'),t0=performance.now()+350;(function tick(t){const k=Math.max(0,Math.min(1,(t-t0)/1100)),e=1-Math.pow(1-k,4);el.textContent=Math.round(pct*e)+' %';if(k<1)requestAnimationFrame(tick)})(performance.now());
+  MO.enter(main);
+  if(sc>=.7)setTimeout(()=>MO.burstFrom($('.res-stone'),sc>=.9?26:14,2.6),620);
   main.querySelector('[data-again]')?.addEventListener('click',()=>route());
   P=null;chrome(cfg.view||'home');
 }
@@ -450,7 +459,7 @@ function route(){
   if(h==='p-examen')return startSession({items:examItems(),back:'#examen',view:'exam',exam:true,review:false});
   if(h.startsWith('p-')){const l=byId(h.slice(2));if(l)return startSession({items:l.ex,back:'#l-'+l.id,lesson:l.id});}
   home();
-  if(h==='camino')setTimeout(()=>$('#camino')?.scrollIntoView({behavior:'smooth'}),50);
+  if(h==='camino')setTimeout(()=>{const c=$('#camino');c&&(window.Motion?Motion.scrollTo(c):c.scrollIntoView({behavior:'smooth'}))},120);
 }
 addEventListener('hashchange',route);
 route();

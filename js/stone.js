@@ -1,157 +1,144 @@
-/* Stones: SVG pebbles for the path, the 3D hero stone, and the stone cursor. */
+/* Stones: real scanned rocks (Poly Haven, CC0).
+   - pebble(): pre-rendered stone photos for the path (rough / polished)
+   - Stone: the 3D granite on the home page; it gets polished as lessons are done
+   - the stone cursor (mouse only) */
 (function(){
 'use strict';
-const rnd=seed=>{let s=(seed*9301+49297)%233280||1;return()=>(s=s*16807%2147483647)/2147483647};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- SVG pebble ---------- */
-let uid=0;
+/* ---------- stone images ---------- */
 window.pebble=function(seed,polished,current){
-  const r=rnd(seed*7+3),n=9,cx=60,cy=48,pts=[];
-  const rx=44+r()*6,ry=31+r()*6,rot=(r()-.5)*.5;
-  for(let i=0;i<n;i++){
-    const a=i/n*Math.PI*2+(r()-.5)*.35;
-    let k=polished?.9+r()*.12:.76+r()*.3;
-    if(!polished&&(i===2||i===6))k+=.12;
-    const x=Math.cos(a)*rx*k,y=Math.sin(a)*ry*k;
-    pts.push([cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)]);
-  }
-  const id='pg'+(++uid),f=v=>v.toFixed(1);
-  let body;
-  if(polished){
-    let d='';
-    for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];d+=(i?'':'M'+f((pts[n-1][0]+p[0])/2)+' '+f((pts[n-1][1]+p[1])/2))+' Q'+f(p[0])+' '+f(p[1])+' '+f(m[0])+' '+f(m[1])}
-    body=`<path d="${d}Z" fill="var(--peb-done)"/><path d="${d}Z" fill="url(#${id})"/><ellipse cx="${cx-12}" cy="${cy-12}" rx="15" ry="6" fill="#fff" opacity=".45" transform="rotate(-14 ${cx-12} ${cy-12})"/>`;
-  }else{
-    const c=[cx-6+r()*6,cy-8+r()*6];
-    body=`<polygon points="${pts.map(p=>f(p[0])+','+f(p[1])).join(' ')}" fill="var(--peb-rough)"/>`;
-    for(let i=0;i<n;i++){
-      const p=pts[i],q=pts[(i+1)%n],mx=(p[0]+q[0])/2-c[0],my=(p[1]+q[1])/2-c[1];
-      const lit=-(mx*.7+my*.72)/Math.hypot(mx,my);
-      body+=`<polygon points="${f(c[0])},${f(c[1])} ${f(p[0])},${f(p[1])} ${f(q[0])},${f(q[1])}" fill="${lit>0?'#fff':'#000'}" opacity="${(Math.abs(lit)*(lit>0?.28:.22)).toFixed(2)}"/>`;
-    }
-  }
-  const ring=current?`<ellipse class="ring" cx="${cx}" cy="${cy}" rx="${rx+9}" ry="${ry+9}" fill="none" stroke="var(--sky-ink)" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>`:'';
-  return `<svg class="peb" viewBox="0 0 120 100" aria-hidden="true"><defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient></defs><ellipse class="sh" cx="${cx+3}" cy="${cy+ry+7}" rx="${rx*.8}" ry="5" fill="#000" opacity=".14"/>${ring}<g>${body}</g></svg>`;
+  const n=((seed*5)%8+8)%8,flip=Math.floor(seed/3)%2?-1:1,rot=((seed*37)%11)-5;
+  const v=polished?'p':current?'':'f';
+  return `<span class="peb${polished?' done':''}${current?' cur':''}" aria-hidden="true" style="--rot:${rot}deg;--flip:${flip}"><i class="sh"></i><img src="assets/stones/s${n}${v}.webp" alt="" decoding="async" loading="lazy" draggable="false" width="130" height="90"></span>`;
 };
 
 /* ---------- 3D hero stone ---------- */
-const Stone={el:null,ready:false,polish:0};
+const Stone={el:null,ready:false,polish:0,pTarget:0};
 window.Stone=Stone;
-function hash(x,y,z){let h=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return h-Math.floor(h)}
-function vnoise(x,y,z){
-  const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),xf=x-xi,yf=y-yi,zf=z-zi;
-  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),w=zf*zf*(3-2*zf);
-  const l=(a,b,t)=>a+(b-a)*t;
-  return l(l(l(hash(xi,yi,zi),hash(xi+1,yi,zi),u),l(hash(xi,yi+1,zi),hash(xi+1,yi+1,zi),u),v),
-           l(l(hash(xi,yi,zi+1),hash(xi+1,yi,zi+1),u),l(hash(xi,yi+1,zi+1),hash(xi+1,yi+1,zi+1),u),v),w);
-}
-function fbm(x,y,z){let a=0,amp=.5,f=1;for(let i=0;i<4;i++){a+=amp*(vnoise(x*f,y*f,z*f)*2-1);f*=2.03;amp*=.5}return a}
-
-function buildGeometry(p){
-  const T=window.THREE,g=new T.IcosahedronGeometry(1,7),pos=g.attributes.position,r=rnd(11);
-  const planes=[];for(let i=0;i<13;i++){const a=r()*Math.PI*2,b=Math.acos(r()*2-1);planes.push([Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a),.6+r()*.2])}
-  const amp=.09*(1-p)+.04,cut=1-p*.8,cols=[];
-  for(let i=0;i<pos.count;i++){
-    let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-    const k=1+amp*fbm(x*1.3+3,y*1.3,z*1.3)+.018*fbm(x*6,y*6,z*6)*(1-p);
-    x*=k*1.18;y*=k*.84;z*=k*.98;
-    for(const n of planes){const d=x*n[0]+y*n[1]+z*n[2];if(d>n[3]){const e=(d-n[3])*cut;x-=n[0]*e;y-=n[1]*e;z-=n[2]*e}}
-    pos.setXYZ(i,x,y,z);
-    const s=.36+.06*p+.045*fbm(x*6,y*6,z*6)+.03*(vnoise(x*48,y*48,z*48)-.5);
-    cols.push(s,s*1.005,s*.99);
-  }
-  g.setAttribute('color',new T.Float32BufferAttribute(cols,3));
-  // merge duplicated vertices so smooth normals work when polished
-  const map=new Map(),idx=[],np=[],nc=[];
-  for(let i=0;i<pos.count;i++){
-    const key=Math.round(pos.getX(i)*1e4)+'_'+Math.round(pos.getY(i)*1e4)+'_'+Math.round(pos.getZ(i)*1e4);
-    let j=map.get(key);
-    if(j===undefined){j=np.length/3;map.set(key,j);np.push(pos.getX(i),pos.getY(i),pos.getZ(i));nc.push(cols[i*3],cols[i*3+1],cols[i*3+2])}
-    idx.push(j);
-  }
-  const m=new T.BufferGeometry();
-  m.setAttribute('position',new T.Float32BufferAttribute(np,3));
-  m.setAttribute('color',new T.Float32BufferAttribute(nc,3));
-  m.setIndex(idx);m.computeVertexNormals();g.dispose();
-  return m;
-}
+let model=null,loading=false;
 
 function init(){
-  const T=window.THREE;if(!T)return false;
+  const T=window.THREE;if(!T||!T.GLTFLoader)return false;
   let renderer;
-  try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})}catch(e){return false}
-  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  const lite=!!(window.Motion&&Motion.lite);
+  try{renderer=new T.WebGLRenderer({antialias:!lite,alpha:true,powerPreference:'default'})}catch(e){return false}
+  if(!renderer.getContext())return false;
+  let dpr=Math.min(lite?1.5:2,window.devicePixelRatio||1);
+  renderer.setPixelRatio(dpr);
   renderer.outputEncoding=T.sRGBEncoding;
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
-  const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,50);cam.position.set(0,.15,5.4);
-  scene.add(new T.HemisphereLight(0xf2f4f3,0x3e403f,.75));
-  const key=new T.DirectionalLight(0xffffff,1.4);key.position.set(-2.4,3,2.6);scene.add(key);
-  const rim=new T.DirectionalLight(0xbcd8ea,.55);rim.position.set(3,-.6,-1.5);scene.add(rim);
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0,flatShading:true});
-  const mesh=new T.Mesh(buildGeometry(0),mat);mesh.rotation.set(.35,.6,-.12);scene.add(mesh);
-  Object.assign(Stone,{renderer,scene,cam,mesh,mat,ready:true});
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+  renderer.physicallyCorrectLights=true;
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.05,60);cam.position.set(0,.1,5.6);cam.lookAt(0,0,0);
+  if(T.RoomEnvironment){const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose()}
+  const key=new T.DirectionalLight(0xfffaf2,2.6);key.position.set(-2.5,3,2);scene.add(key);
+  const rim=new T.DirectionalLight(0xdce8f2,1.4);rim.position.set(3,1,-2);scene.add(rim);
+  const pivot=new T.Group();scene.add(pivot);
+  Object.assign(Stone,{T,renderer,scene,cam,pivot,ready:true});
   const c=renderer.domElement;c.setAttribute('aria-label','Tu piedra en 3D. Arrástrala para girarla.');c.setAttribute('role','img');
-  let vel=0,drag=null,tx=0,ty=0,last=performance.now(),run=false,scale=1,target=1;
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});
+
+  /* motion state */
+  const st={vy:0,vx:0,drag:null,tx:0,ty:0,last:performance.now(),run:false,
+    drop:reduce?0:1.9,dropV:0,spin:0,t:0,scroll:0,squash:0,ema:16,n:0,top:0,h:1,skip:false,odd:0};
+  Stone.st=st;
+  c.addEventListener('pointerdown',e=>{st.drag={x:e.clientX,y:e.clientY,moved:0};c.setPointerCapture(e.pointerId)});
   c.addEventListener('pointermove',e=>{
-    const b=c.getBoundingClientRect();tx=((e.clientY-b.top)/b.height-.5)*.5;ty=((e.clientX-b.left)/b.width-.5)*.6;
-    if(drag){vel=(e.clientX-drag.x)*.012;mesh.rotation.y+=(e.clientX-drag.x)*.01;mesh.rotation.x+=(e.clientY-drag.y)*.006;drag={x:e.clientX,y:e.clientY}}
+    const b=c.getBoundingClientRect();st.tx=((e.clientY-b.top)/b.height-.5);st.ty=((e.clientX-b.left)/b.width-.5);
+    if(st.drag){const dx=e.clientX-st.drag.x,dy=e.clientY-st.drag.y;st.vy=dx*.9;st.vx=dy*.6;pivot.rotation.y+=dx*.011;pivot.rotation.x+=dy*.007;st.drag.moved+=Math.abs(dx)+Math.abs(dy);st.drag.x=e.clientX;st.drag.y=e.clientY}
   });
-  const up=()=>{drag=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
-  c.addEventListener('pointerleave',()=>{tx=0;ty=0});
+  const up=()=>{if(st.drag&&st.drag.moved<6){st.spin+=6;st.squash=1}st.drag=null};
+  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+  c.addEventListener('pointerleave',()=>{st.tx=0;st.ty=0});
+
   function frame(t){
-    if(!run)return;
-    const dt=Math.min(.05,(t-last)/1000);last=t;
-    vel*=Math.pow(.04,dt);
-    if(!drag)mesh.rotation.y+=(reduce?0:.16+vel)*dt;
-    mesh.rotation.x+=((.35+tx)-mesh.rotation.x)*Math.min(1,dt*2.2);
-    mesh.rotation.z+=((-.12+ty*.3)-mesh.rotation.z)*Math.min(1,dt*2.2);
-    scale+=(target-scale)*Math.min(1,dt*5);if(Math.abs(target-scale)<.002)target=1;
-    mesh.scale.setScalar(scale);
+    if(!st.run)return;
+    const raw=t-st.last,dt=Math.min(.05,raw/1000);
+    // adaptive resolution: if frames are slow, render fewer pixels (looks the same at this size)
+    st.ema+=(raw-st.ema)*.05;st.n++;
+    if(st.n>90&&st.ema>24&&dpr>1){dpr=Math.max(1,dpr-.35);renderer.setPixelRatio(dpr);Stone.size();st.n=0}
+    else if(st.n>90&&st.ema>30&&dpr<=1)st.skip=true;
+    if(st.skip&&(st.odd^=1)){requestAnimationFrame(frame);return}
+    st.last=t;st.t+=dt;
+    // heavy drop with a small bounce on landing (damped spring)
+    if(st.drop!==0||st.dropV!==0){const k=60,d=9;st.dropV+=(-k*st.drop-d*st.dropV)*dt;st.drop+=st.dropV*dt;if(Math.abs(st.drop)<.0005&&Math.abs(st.dropV)<.005){st.drop=0;st.dropV=0}}
+    st.vy*=Math.pow(.05,dt);st.vx*=Math.pow(.05,dt);st.spin*=Math.pow(.12,dt);st.squash*=Math.pow(.02,dt);
+    if(!st.drag){pivot.rotation.y+=((reduce?0:.14)+st.vy*.012+st.spin)*dt;pivot.rotation.x+=st.vx*.008*dt}
+    // pointer tilt + scroll-linked roll
+    st.scroll=Math.max(0,Math.min(1,(scrollY-st.top)/st.h));
+    const ax=.18+st.tx*.45+st.scroll*.9,az=-st.ty*.18;
+    pivot.rotation.x+=(ax-pivot.rotation.x)*Math.min(1,dt*2.4);
+    pivot.rotation.z+=(az-pivot.rotation.z)*Math.min(1,dt*2.4);
+    const bob=reduce?0:Math.sin(st.t*1.1)*.045;
+    pivot.position.y=st.drop+bob-st.scroll*.35;
+    const sq=1+Math.sin(st.t*28)*.025*st.squash;pivot.scale.set(1/sq,sq,1/sq);
+    if(Math.abs(Stone.pTarget-Stone.polish)>.001){Stone.polish+=(Stone.pTarget-Stone.polish)*Math.min(1,dt*1.6);applyPolish(Stone.polish)}
+    if(Stone.el)Stone.el.style.setProperty('--lift',Math.max(0,pivot.position.y+.05).toFixed(3));
     renderer.render(scene,cam);requestAnimationFrame(frame);
   }
-  Stone.start=()=>{if(run)return;run=true;last=performance.now();requestAnimationFrame(frame)};
-  Stone.stop=()=>{run=false};
-  Stone.pulse=()=>{target=1.08};
-  Stone.size=()=>{const p=c.parentElement;if(!p)return;const w=p.clientWidth,h=p.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();renderer.render(scene,cam)};
+  Stone.start=()=>{if(st.run||!model)return;st.run=true;st.last=performance.now();requestAnimationFrame(frame)};
+  Stone.stop=()=>{st.run=false};
+  Stone.replay=()=>{if(reduce)return;st.drop=1.9;st.dropV=0};
+  Stone.size=()=>{const p=c.parentElement;if(!p)return;const w=p.clientWidth,h=p.clientHeight;if(!w||!h)return;
+    const r=p.getBoundingClientRect();st.top=r.top+scrollY;st.h=Math.max(1,r.height);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(model)renderer.render(scene,cam)};
   Stone.ro=new ResizeObserver(()=>Stone.size());
   Stone.io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&!document.hidden?Stone.start():Stone.stop()));
   document.addEventListener('visibilitychange',()=>{if(document.hidden)Stone.stop();else if(Stone.el&&document.contains(Stone.el))Stone.start()});
   return true;
 }
-Stone.setPolish=function(p){
-  p=Math.max(0,Math.min(1,p));Stone.polish=p;
-  if(!Stone.ready)return;
-  const old=Stone.mesh.geometry;Stone.mesh.geometry=buildGeometry(p);old.dispose();
-  Stone.mat.roughness=.92-.5*p;Stone.mat.flatShading=p<.6;Stone.mat.needsUpdate=true;
+function applyPolish(p){
+  const m=Stone.mat;if(!m)return;
+  m.roughness=1-p*.6;m.clearcoat=p*.9;m.clearcoatRoughness=.12;
+  m.normalScale.setScalar(1-p*.6);m.envMapIntensity=.55+p*.55;m.color.setScalar(1-p*.1);
+}
+function fallback(stage,p){if(!stage.querySelector('.stone-fallback'))stage.insertAdjacentHTML('afterbegin','<div class="stone-fallback">'+pebble(0,p>.5,false)+'</div>');stage.classList.add('loaded')}
+function loadModel(){
+  if(loading)return;loading=true;
+  const T=Stone.T;
+  const ok=g=>{
+    let mesh;g.scene.traverse(o=>{if(o.isMesh)mesh=o});
+    const geo=mesh.geometry;geo.center();geo.computeBoundingSphere();const s=1/geo.boundingSphere.radius;geo.scale(s,s,s);
+    const sm=mesh.material;
+    Stone.mat=new T.MeshPhysicalMaterial({map:sm.map,normalMap:sm.normalMap,roughnessMap:sm.roughnessMap,metalness:0,roughness:1});
+    model=new T.Mesh(geo,Stone.mat);Stone.pivot.add(model);
+    applyPolish(Stone.polish);
+    if(Stone.el&&document.contains(Stone.el)){Stone.size();Stone.el.classList.add('loaded');Stone.start()}
+  },fail=()=>{if(Stone.el)fallback(Stone.el,Stone.polish)};
+  const L=new T.GLTFLoader();
+  // offline copy (file://): the model is embedded as base64 because browsers block fetch() there
+  if(window.ROCK_GLB_B64){try{const bin=atob(window.ROCK_GLB_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);L.parse(u.buffer,'',ok,fail)}catch(e){fail()}}
+  else L.load('assets/rock/rock.gltf',ok,undefined,fail);
+}
+Stone.setPolish=function(p,instant){
+  p=Math.max(0,Math.min(1,p));Stone.pTarget=p;
+  if(instant||!model){Stone.polish=p;applyPolish(p)}
 };
-Stone.attach=function(stage,p){
+Stone.attach=function(stage,p,first){
   Stone.el=stage;
-  if(!Stone.ready&&!init()){stage.insertAdjacentHTML('afterbegin','<div class="stone-fallback">'+pebble(5,p>.5,false)+'</div>');return}
-  if(Math.abs(Stone.polish-p)>.001||!Stone.built){Stone.setPolish(p);Stone.built=true}
-  const c=Stone.renderer.domElement;stage.prepend(c);
+  if(!Stone.ready&&!init()){fallback(stage,p);return}
+  Stone.setPolish(p,!model);
+  stage.prepend(Stone.renderer.domElement);
+  if(model){stage.classList.add('loaded');if(first)Stone.replay()}
+  else loadModel();
   Stone.ro.disconnect();Stone.ro.observe(stage);Stone.io.disconnect();Stone.io.observe(stage);Stone.size();
 };
 
-/* ---------- stone cursor ---------- */
+/* ---------- stone cursor: a real slate shard, tip = hotspot ---------- */
 if(matchMedia('(hover:hover) and (pointer:fine)').matches){
-  const pts=[[2,2],[16,5],[27,13],[25,24],[14,29],[6,21],[4,11]],c=[14,15];
-  const shades=['#b9bcb8','#a3a6a2','#7e817e','#666966','#737673','#8f928e','#c6c9c5'];
-  let s='<svg viewBox="0 0 30 30" aria-hidden="true">';
-  pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];s+=`<polygon points="${c} ${p} ${q}" fill="${shades[i]}"/>`});
-  s+=`<polygon points="${pts.join(' ')}" fill="none" stroke="rgba(20,22,24,.55)" stroke-width="1.1" stroke-linejoin="round"/><polyline points="2,2 16,5 27,13" fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".9"/></svg>`;
-  const el=document.createElement('div');el.id='cursor';el.innerHTML=s;el.className='hide';
+  const el=document.createElement('div');el.id='cursor';el.className='hide';
+  el.innerHTML='<img src="assets/cursor.png" alt="" draggable="false">';
   document.addEventListener('DOMContentLoaded',()=>{document.body.appendChild(el);document.documentElement.classList.add('stone-cursor')});
   let x=-100,y=-100,px=-100,rot=0,raf=0;
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tick=()=>{raf=0;const v=x-px;px=x;rot+=((reduce?0:Math.max(-18,Math.min(18,v*1.6)))-rot)*.18;el.style.transform=`translate(${x-2}px,${y-2}px) rotate(${rot.toFixed(2)}deg)`;if(Math.abs(rot)>.05)raf=requestAnimationFrame(tick)};
+  const tick=()=>{raf=0;const vx=x-px;px=x;
+    rot+=((reduce?0:Math.max(-22,Math.min(22,vx*1.8)))-rot)*.16;
+    el.style.transform=`translate3d(${x}px,${y}px,0) rotate(${rot.toFixed(2)}deg)`;
+    if(Math.abs(rot)>.05)raf=requestAnimationFrame(tick)};
   addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;x=e.clientX;y=e.clientY;
     const t=e.target,txt=t.closest&&t.closest('input,textarea,iframe,[contenteditable]');
     el.classList.toggle('hide',!!txt);
-    el.classList.toggle('hover',!!(t.closest&&t.closest('a,button,summary,label,select,[role=button],canvas')));
+    el.classList.toggle('hover',!!(t.closest&&t.closest('a,button,summary,label,select,[role=button],canvas,.mt,.tok')));
     if(!raf)raf=requestAnimationFrame(tick)},{passive:true});
-  addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')el.classList.add('down')});
+  addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;el.classList.add('down');
+    if(!reduce&&window.Motion)Motion.chips(e.clientX,e.clientY,5,.55)});
   addEventListener('pointerup',()=>el.classList.remove('down'));
   document.addEventListener('mouseleave',()=>el.classList.add('hide'));
   addEventListener('blur',()=>el.classList.add('hide'));
