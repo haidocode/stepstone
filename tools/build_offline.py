@@ -42,6 +42,10 @@ for f in os.listdir(rd):
     if f!='rock-data.js':p=os.path.join(rd,f);shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
 html=html.replace('<script src="vendor/three.min.js" defer></script>','<script src="assets/rock/rock-data.js" defer></script>\n<script src="vendor/three.min.js" defer></script>')
 html=html.replace('<link rel="preload" href="assets/clouds1.webp" as="image">\n','')
+# 4. diploma stone as data URL (a file:// image would taint the canvas and block the download)
+ds=os.path.join(D,'assets','diploma-stone.webp')
+open(os.path.join(D,'assets','diploma-stone.js'),'w').write('window.DIPLOMA_STONE="data:image/webp;base64,'+base64.b64encode(open(ds,'rb').read()).decode()+'";')
+html=re.sub(r'(<script src="js/app\.js[^"]*"></script>)',r'<script src="assets/diploma-stone.js"></script>\n\1',html)
 open(os.path.join(D,'index.html'),'w',encoding='utf-8').write(html)
 shutil.copy(os.path.join(D,'index.html'),os.path.join(D,'Abrir Stepstone.html'))
 open(os.path.join(D,'LEEME.txt'),'w',encoding='utf-8').write("""STEPSTONE: inglés desde cero para 1º de Gestión Administrativa

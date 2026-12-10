@@ -407,28 +407,49 @@ function exam(){
 async function diploma(){
   const name=$('#nm').value.trim();if(!name){$('#nm').classList.add('wrong');$('#nm').focus();toast('Escribe tu nombre');return}
   $('#nm').classList.remove('wrong');S.name=name;save();
-  try{await document.fonts.load('80px "Young Serif"');await document.fonts.load('600 30px Onest')}catch(e){}
-  const W=1600,H=1130,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  g.fillStyle='#f4f5f3';g.fillRect(0,0,W,H);
-  g.strokeStyle='#c8cac5';g.lineWidth=2;g.strokeRect(50,50,W-100,H-100);g.strokeStyle='#e4e5e1';g.strokeRect(66,66,W-132,H-132);
-  // polished stone
-  g.save();g.translate(W/2,250);g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.ellipse(6,70,120,14,0,0,7);g.fill();
-  const gr=g.createRadialGradient(-40,-30,10,0,0,150);gr.addColorStop(0,'#eef0ec');gr.addColorStop(.6,'#c9cbc6');gr.addColorStop(1,'#9a9d99');
-  g.fillStyle=gr;g.beginPath();g.moveTo(-130,10);g.bezierCurveTo(-130,-60,-40,-78,30,-70);g.bezierCurveTo(110,-62,140,-20,135,20);g.bezierCurveTo(130,62,60,72,-10,70);g.bezierCurveTo(-90,68,-130,50,-130,10);g.fill();
-  g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(-50,-36,34,10,-.25,0,7);g.fill();g.restore();
-  g.textAlign='center';g.fillStyle='#545859';g.font='600 26px Onest, sans-serif';g.fillText('Stepstone',W/2,400);
-  g.fillStyle='#222426';g.font='64px "Young Serif", Georgia, serif';g.fillText('Diploma de inglés básico',W/2,490);
-  g.fillStyle='#545859';g.font='26px Onest, sans-serif';g.fillText('Se otorga a',W/2,580);
-  let fs=92;g.font=`${fs}px "Young Serif", Georgia, serif`;while(g.measureText(name).width>W-300&&fs>40){fs-=4;g.font=`${fs}px "Young Serif", Georgia, serif`}
-  g.fillStyle='#222426';g.fillText(name,W/2,690);
-  g.fillStyle='#2b5d7e';g.fillRect(W/2-60,725,120,4);
-  g.fillStyle='#545859';g.font='28px Onest, sans-serif';
-  g.fillText('por completar el curso de inglés desde cero (A1–A2) para 1º de Gestión Administrativa',W/2,800);
-  g.fillText(`y aprobar el examen final con un ${Math.round(S.exam*100)} % de aciertos.`,W/2,842);
-  const d=new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
-  g.font='600 24px Onest, sans-serif';g.fillStyle='#222426';g.fillText(d,W/2,950);
-  const url=c.toDataURL('image/png');
-  $('#dip').innerHTML=`<img src="${url}" alt="Diploma de Stepstone a nombre de ${esc(name)}"><a class="btn primary" download="diploma-stepstone.png" href="${url}">Descargar diploma</a>`;
+  try{await Promise.all([document.fonts.load('120px "Young Serif"'),document.fonts.load('600 30px Onest'),document.fonts.load('400 30px Onest')])}catch(e){}
+  const stone=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=window.DIPLOMA_STONE||'assets/diploma-stone.webp'});
+  const W=3508,H=2480,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),cx=W/2;
+  const ink='#1f2123',ink2='#5a5e60',line='#cfd1cc',blue='#2b5d7e';
+  // paper: cloud white with a faint grain
+  g.fillStyle='#f6f6f3';g.fillRect(0,0,W,H);
+  for(let i=0;i<9000;i++){g.fillStyle=`rgba(80,84,80,${Math.random()*.035})`;g.fillRect(Math.random()*W,Math.random()*H,2,2)}
+  // frame
+  g.strokeStyle=line;g.lineWidth=4;g.strokeRect(120,120,W-240,H-240);g.lineWidth=2;g.strokeStyle='#e2e3df';g.strokeRect(150,150,W-300,H-300);
+  // stone
+  if(stone){const sw=720,sh=sw*stone.height/stone.width,sy=300;
+    g.fillStyle='rgba(30,32,30,.13)';g.beginPath();g.ellipse(cx+10,sy+sh-14,sw*.4,26,0,0,7);g.fill();
+    g.drawImage(stone,cx-sw/2,sy,sw,sh)}
+  g.textAlign='center';g.textBaseline='alphabetic';
+  const sp=(txt,x,y,ls)=>{if('letterSpacing' in g){g.letterSpacing=ls+'px';g.fillText(txt,x,y);g.letterSpacing='0px'}else g.fillText(txt.split('').join(' '),x,y)};
+  g.fillStyle=ink2;g.font='600 40px Onest, sans-serif';sp('STEPSTONE · INGLÉS DESDE CERO',cx,780,10);
+  g.fillStyle=ink;g.font='150px "Young Serif", Georgia, serif';g.fillText('Diploma',cx,960);
+  g.fillStyle=ink2;g.font='46px Onest, sans-serif';g.fillText('Se otorga a',cx,1110);
+  let fs=180;const setF=()=>g.font=`${fs}px "Young Serif", Georgia, serif`;setF();while(g.measureText(name).width>W-700&&fs>70){fs-=6;setF()}
+  g.fillStyle=ink;g.fillText(name,cx,1300);
+  g.fillStyle=blue;g.fillRect(cx-110,1370,220,6);
+  const pct=Math.round(S.exam*100);
+  g.fillStyle=ink2;g.font='50px Onest, sans-serif';
+  g.fillText(`por completar el curso de inglés A1–A2 para 1º de Gestión Administrativa,`,cx,1500);
+  g.fillText(`${LESSONS.length} lecciones en seis unidades, y aprobar el examen final con un ${pct} % de aciertos.`,cx,1575);
+  // units
+  g.font='600 34px Onest, sans-serif';g.fillStyle='#7a7e7f';
+  const us=COURSE.map(u=>u.t.toUpperCase()),gap=70;let tw=us.reduce((a,s)=>a+g.measureText(s).width,0)+gap*(us.length-1);
+  let k=1;while(tw>W-500&&k>.6){k-=.05;g.font=`600 ${Math.round(34*k)}px Onest, sans-serif`;tw=us.reduce((a,s)=>a+g.measureText(s).width,0)+gap*(us.length-1)}
+  let x=cx-tw/2;g.textAlign='left';us.forEach((s,i)=>{g.fillText(s,x,1740);x+=g.measureText(s).width;if(i<us.length-1){g.fillStyle=line;g.beginPath();g.arc(x+gap/2,1728,6,0,7);g.fill();g.fillStyle='#7a7e7f';x+=gap}});
+  // footer: date · code · signature
+  const now=new Date(),d=now.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+  let hsh=0;for(const ch of name+pct+now.toDateString())hsh=(hsh*31+ch.charCodeAt(0))>>>0;
+  const code=`SS-${now.getFullYear()}-${hsh.toString(36).toUpperCase().padStart(6,'0').slice(-6)}`;
+  const fy=2110,col=[cx-1000,cx,cx+1000];
+  g.strokeStyle=line;g.lineWidth=3;col.forEach(x=>{g.beginPath();g.moveTo(x-330,fy-90);g.lineTo(x+330,fy-90);g.stroke()});
+  g.textAlign='center';g.fillStyle=ink;g.font='600 46px Onest, sans-serif';g.fillText(d,col[0],fy-20);
+  g.font='600 46px Onest, sans-serif';g.fillText(code,col[1],fy-20);
+  {const f1='64px "Young Serif", Georgia, serif',f2='600 40px Onest, sans-serif';g.font=f1;const w1=g.measureText('stepstone').width;g.font=f2;const w2=g.measureText('.byYS').width;
+   let x0=col[2]-(w1+w2+6)/2;g.textAlign='left';g.font=f1;g.fillText('stepstone',x0,fy-26);g.fillStyle=ink2;g.font=f2;g.fillText('.byYS',x0+w1+6,fy-26);g.textAlign='center'}
+  g.fillStyle='#8a8e8f';g.font='34px Onest, sans-serif';['Fecha','Número de diploma','Firma'].forEach((s,i)=>g.fillText(s,col[i],fy+40));
+  let url;try{url=c.toDataURL('image/png')}catch(e){toast('No se pudo crear la imagen');return}
+  $('#dip').innerHTML=`<img src="${url}" alt="Diploma de Stepstone a nombre de ${esc(name)}"><a class="btn primary" download="diploma-stepstone-${esc(name.replace(/\s+/g,'-').toLowerCase())}.png" href="${url}">Descargar diploma</a>`;
 }
 
 /* ---------- help ---------- */

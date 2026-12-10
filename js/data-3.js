@@ -118,6 +118,29 @@ T('¿Cuántas copias necesitas?',['How many copies do you need'],'copies se cuen
 T('No tenemos papel.',['We do not have any paper','We have not got any paper','We have no paper','We do not have paper'],'Negativa: any.'),
 O('Do you have any questions?')]},
 
+{id:'must',t:'Must, have to, should',es:'Obligación y consejo',min:7,
+intro:'Normas de la empresa, cosas que tienes que hacer y consejos para un compañero.',
+theory:[
+{head:['','Significa','Ejemplo'],table:[['must','tener que (norma, algo importante)','You must wear your ID card.'],['have to / has to','tener que (obligación de fuera)','I have to finish the report today.'],['should','deberías (consejo)','You should call the client.'],["mustn't",'está prohibido',"You mustn't smoke here."],["don't have to",'no hace falta',"You don't have to print it."],["shouldn't",'no deberías',"You shouldn't be late."]]},
+{key:"¡Cuidado! <b>mustn't</b> = prohibido. <b>don't have to</b> = no es necesario (puedes hacerlo si quieres). Son muy distintos."},
+{p:'<b>must</b> y <b>should</b> son como can: iguales para todas las personas y con el verbo sin to (She must <b>go</b>). <b>have to</b> sí cambia: She <b>has to</b> go. Preguntas: Do I have to…? / Should I…?'},
+{ex:[['Visitors must sign in at reception.','Las visitas tienen que registrarse en recepción.'],['She has to work on Saturday.','Ella tiene que trabajar el sábado.'],["You don't have to come early.",'No hace falta que vengas pronto.'],['You should ask your manager.','Deberías preguntar a tu jefe.'],['Do I have to fill in this form?','¿Tengo que rellenar este formulario?']]},
+{tip:'En pasado solo se usa have to: <b>I had to</b> stay late yesterday (ayer tuve que quedarme hasta tarde).'}],
+faq:[['¿must o have to?','En las frases del día a día casi siempre valen los dos. must suena más a norma escrita (carteles, reglamentos); have to es más habitual hablando.'],
+['¿Cómo digo «tendría que»?','Con should: You should check the date (deberías / tendrías que revisar la fecha).']],
+video:[['WGQIIBKf0I4','Diferencia must, have to, mustn\'t y don\'t have to','The English Spotlight'],['IC5PpBgjneY','¿Cuál es la diferencia entre must y have to?','Daniel Welsch']],
+ex:[
+C('Norma de la empresa: «Prohibido fumar».',["You don't have to smoke.","You mustn't smoke.","You shouldn't to smoke."],1,"mustn't = prohibido."),
+C('No es necesario imprimirlo:',["You mustn't print it.","You don't have to print it.","You don't must print it."],1,"don't have to = no hace falta."),
+C('Consejo a un compañero:',['You should ask the manager.','You should to ask the manager.','You shoulds ask the manager.'],0,'should + verbo sin to.'),
+C('She ___ work on Saturday.',['have to','has to','must to'],1,'Con she: <b>has to</b>.'),
+W('Visitors ___ sign in at reception. (norma)',['must','have to'],'Norma: must.'),
+W('Yesterday I ___ to stay late. (tuve)',['had'],'Pasado: had to.'),
+M([["mustn't",'está prohibido'],["don't have to",'no hace falta'],['should','deberías'],['must','tienes que']]),
+T('¿Tengo que rellenar este formulario?',['Do I have to fill in this form','Do I have to fill out this form','Do I have to complete this form','Must I fill in this form'],'Pregunta: Do I have to…?'),
+O('You should call the client today.'),
+L("You don't have to come early.",[],"don't have to = no hace falta.")]},
+
 {id:'polite',t:'Could you…? Would you like…?',es:'Pedir y ofrecer con educación',min:6,
 intro:'En el trabajo, cómo pides algo es tan importante como lo que pides.',
 theory:[
@@ -215,6 +238,28 @@ T('Bienvenido a Northgate.',['Welcome to Northgate'],'welcome to = bienvenido a.
 O('Could you sign in here, please?'),
 L('The meeting room is on the second floor.',[],'Plantas con on.')]},
 
+{id:'directions',t:'Where is the meeting room?',es:'Indicar el camino dentro del edificio',min:6,
+intro:'Una visita pregunta por el baño, el ascensor o la sala de reuniones. Así se lo explicas.',
+theory:[
+{head:['Para…','Frase'],table:[['Preguntar','Excuse me, where is the meeting room? / How do I get to Accounts?'],['Recto','Go straight on. / Go down the corridor.'],['Girar','Turn left. / Turn right.'],['Pisos','Take the lift to the second floor. / Go up the stairs.'],['Situar','It\'s on your left. / It\'s the second door on the right.'],['Al lado / enfrente','It\'s next to the kitchen. / It\'s opposite the lift.'],['Acompañar',"Follow me, please. I'll show you."]]},
+{key:'Los pisos llevan número ordinal y <b>on</b>: on the <b>ground</b> floor (planta baja), on the <b>first</b> floor (primera planta), on the <b>second</b> floor…'},
+{dialog:[['A','Excuse me, where is the meeting room?','Perdone, ¿dónde está la sala de reuniones?'],['B',"It's on the second floor. Take the lift over there.",'Está en la segunda planta. Coja el ascensor de allí.'],['A','And then?','¿Y luego?'],['B',"Turn right and go down the corridor. It's the last door on the left.",'Gire a la derecha y siga por el pasillo. Es la última puerta a la izquierda.'],['A','Thank you very much.','Muchas gracias.'],['B',"You're welcome.",'De nada.']]},
+{tip:'En inglés británico: <b>lift</b> (ascensor), <b>toilets</b> (aseos). En americano: <b>elevator</b> y <b>restroom</b>.'}],
+faq:[['¿«In the second floor» o «on»?','Siempre <b>on</b>: on the second floor.'],
+['¿Cómo digo «al fondo del pasillo»?','At the end of the corridor.']],
+video:[['uHgpR7lJY9E','Dar y pedir direcciones en inglés','INGLÉS con Cartoons Know TV'],['vENJeDA1PXI','Cómo dar direcciones en inglés: imperative for directions','Inglés con Jores']],
+ex:[
+C('«Gire a la izquierda»:',['Turn left.','Go left turn.','Turn on left.'],0,'turn left / turn right.'),
+C('Está en la segunda planta:',["It's in the second floor.","It's on the second floor.","It's at second floor."],1,'Pisos con <b>on</b>.'),
+C('«Enfrente del ascensor»:',['opposite the lift','next the lift','in front the lift'],0,'opposite = enfrente de.'),
+C('Planta baja =',['first floor','down floor','ground floor'],2,'ground floor = planta baja (británico).'),
+W('Go ___ on. (recto)',['straight'],'go straight on = siga recto.'),
+W("It's the second door ___ the right.",['on'],'on the right / on the left.'),
+M([['lift','ascensor'],['stairs','escaleras'],['corridor','pasillo'],['toilets','aseos']]),
+T('Sígame, por favor.',['Follow me please','Please follow me'],'follow me = sígame.'),
+O("It's next to the kitchen."),
+L('Take the lift to the second floor.',['Take the lift to the 2nd floor'],'take the lift = coger el ascensor.')]},
+
 {id:'emails',t:'Writing emails',es:'Escribir correos',min:8,
 intro:'La estructura de un correo profesional, lista para copiar y adaptar.',
 theory:[
@@ -279,7 +324,28 @@ W('Does Friday ___ you? (venir bien)',['suit'],'suit = venir bien.'),
 W("I'm writing to ___ our meeting. (confirmar)",['confirm'],'confirm = confirmar.'),
 T('Quisiera pedir una cita.',['I would like to make an appointment','I would like to book an appointment'],'make / book an appointment.'),
 O('Could we change the meeting to Wednesday?'),
-L('See you on Wednesday at four.',['See you on Wednesday at 4'],'Días con on, horas con at.')]}
+L('See you on Wednesday at four.',['See you on Wednesday at 4'],'Días con on, horas con at.')]},
+{id:'travel',t:'Business trips',es:'Viajes de trabajo: hotel y transporte',min:8,
+intro:'Reservar el hotel de tu jefa, comprar billetes y hacer el check-in: tareas típicas de administración.',
+theory:[
+{head:['Para…','Frase'],table:[['Reservar',"I'd like to book a single room for two nights."],['Fechas','From 12 to 14 March. / Arriving on Monday, leaving on Wednesday.'],['Preguntar el precio','How much is it per night? / Is breakfast included?'],['Llegar al hotel',"Hi, I have a reservation. My name is Ana Ruiz."],['Billetes','A return ticket to London, please. / What time does the train leave?'],['Factura',"Could I have an invoice in the company's name?"]]},
+{key:'<b>single room</b> = habitación individual. <b>double room</b> = una cama grande. <b>twin room</b> = dos camas. <b>single ticket</b> = solo ida. <b>return ticket</b> = ida y vuelta.'},
+{dialog:[['A','Good evening. I have a reservation. My name is Ana Ruiz.','Buenas noches. Tengo una reserva. Me llamo Ana Ruiz.'],['B','Welcome, Ms Ruiz. A single room for two nights, is that right?','Bienvenida, señora Ruiz. Una individual para dos noches, ¿verdad?'],['A','Yes, that\'s right. Is breakfast included?','Sí, eso es. ¿El desayuno está incluido?'],['B','Yes, it is. Breakfast is from seven to ten.','Sí. El desayuno es de siete a diez.'],['A','Great. Could I have an invoice in the company\'s name?','Estupendo. ¿Me puede dar una factura a nombre de la empresa?'],['B','Of course. Here is your key. Room 214, on the second floor.','Por supuesto. Aquí tiene la llave. Habitación 214, en la segunda planta.']]},
+{tip:'<b>check in</b> = registrarse al llegar; <b>check out</b> = dejar la habitación. «What time is check-out?» = ¿A qué hora hay que dejar la habitación?'}],
+faq:[['¿«book» o «reserve»?','Los dos sirven. book es más habitual: book a room, book a flight, book a table.'],
+['¿Cómo pido la factura y no el tique?','Invoice es la factura con datos fiscales; receipt es el tique o recibo.']],
+video:[['ZvNXnYBTlns','Habla inglés con confianza en el hotel','English Everywhere'],['vElaunEu_J0','How to check in at a hotel (vídeo en inglés)','Love British English']],
+ex:[
+C('Habitación con dos camas:',['double room','twin room','two room'],1,'twin room = dos camas.'),
+C('Billete de ida y vuelta:',['return ticket','single ticket','back ticket'],0,'return = ida y vuelta.'),
+C('¿El desayuno está incluido?',['Is breakfast include?','Is breakfast included?','Does breakfast included?'],1,'is + included.'),
+C('Factura con datos fiscales:',['receipt','ticket','invoice'],2,'invoice = factura.'),
+W("I'd like to ___ a single room. (reservar)",['book','reserve'],'book = reservar.'),
+W('How much is it ___ night?',['per','a'],'per night = por noche.'),
+M([['check in','registrarse'],['check out','dejar la habitación'],['single ticket','billete de ida'],['key','llave']]),
+T('Tengo una reserva.',['I have a reservation','I have a booking',"I've got a reservation","I've got a booking"],'reservation / booking.'),
+O('What time does the train leave?'),
+L('A return ticket to London, please.',[],'return ticket = ida y vuelta.')]}
 ]});
 
 /* Verbos: base|pasado|participio|español|nivel (r regular, f irregular fácil, d irregular difícil) */
