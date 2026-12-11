@@ -396,17 +396,24 @@ function exam(){
   let h=`<div class="wrap page"><div class="page-head"><div><h1>Examen final</h1><p>Treinta preguntas, cinco de cada unidad. Necesitas acertar el 70 % a la primera. Puedes repetirlo cuando quieras; se guarda tu mejor nota.</p></div></div>
   <div class="two"><div class="panel">
    <h2>${passed?'Examen aprobado':'Antes de empezar'}</h2>
-   <p>${passed?`Tu mejor nota: <b>${Math.round(S.exam*100)} %</b>. Escribe tu nombre para generar el diploma.`:`Has completado ${dc} de ${LESSONS.length} lecciones. ${dc<LESSONS.length*.6?'Te recomendamos terminar al menos las cuatro primeras unidades.':'Estás preparado para intentarlo.'}${S.exam?` Tu mejor nota hasta ahora: ${Math.round(S.exam*100)} %.`:''}`}</p>
-   ${passed?`<div class="namebox"><label for="nm">Tu nombre completo</label><input class="field" id="nm" style="margin-top:0" maxlength="40" value="${esc(S.name||'')}" autocomplete="name"></div><button class="btn primary" id="gen">Crear mi diploma</button><div class="diploma" id="dip"></div>`:''}
-   <a class="btn ${passed?'soft':'primary'}" href="#p-examen">${passed?'Repetir el examen':'Empezar el examen'}</a>
+   <p>${passed?`Tu mejor nota: <b>${Math.round(S.exam*100)} %</b>. Este es tu diploma. Si el nombre no está bien, corrígelo y pulsa «Actualizar diploma».`:`Has completado ${dc} de ${LESSONS.length} lecciones. ${dc<LESSONS.length*.6?'Te recomendamos terminar al menos las cuatro primeras unidades.':'Estás preparado para intentarlo.'}${S.exam?` Tu mejor nota hasta ahora: ${Math.round(S.exam*100)} %.`:''}`}</p>
+   <div class="namebox"><label for="nm">Tu nombre completo</label><input class="field" id="nm" style="margin-top:0" maxlength="40" value="${esc(S.name||'')}" autocomplete="name" placeholder="Nombre y apellidos"><small>Así aparecerá en tu diploma.</small></div>
+   ${passed?`<button class="btn primary" id="gen">Actualizar diploma</button><div class="diploma" id="dip"></div>`:''}
+   <button class="btn ${passed?'soft':'primary'}" id="start">${passed?'Repetir el examen':'Empezar el examen'}</button>
   </div>
   <aside class="panel"><h2>Qué entra</h2><ol class="steps-list">${COURSE.map((u,i)=>`<li>Unidad ${i+1}: ${u.t}</li>`).join('')}</ol></aside></div></div>`+footer();
   show(h,'exam');
-  if(passed)$('#gen').onclick=diploma;
+  $('#start').onclick=()=>{if(readName())location.hash='#p-examen'};
+  $('#nm').onkeydown=e=>{if(e.key==='Enter')(passed?diploma():$('#start').click())};
+  if(passed){$('#gen').onclick=diploma;if(S.name)diploma()}
+}
+function readName(){
+  const el=$('#nm'),name=el.value.trim().replace(/\s+/g,' ');
+  if(!name){el.classList.add('wrong');el.focus();toast('Escribe tu nombre');return ''}
+  el.classList.remove('wrong');S.name=name;save();return name;
 }
 async function diploma(){
-  const name=$('#nm').value.trim();if(!name){$('#nm').classList.add('wrong');$('#nm').focus();toast('Escribe tu nombre');return}
-  $('#nm').classList.remove('wrong');S.name=name;save();
+  const name=readName();if(!name)return;
   try{await Promise.all([document.fonts.load('120px "Young Serif"'),document.fonts.load('600 30px Onest'),document.fonts.load('400 30px Onest')])}catch(e){}
   const stone=await new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=window.DIPLOMA_STONE||'assets/diploma-stone.webp'});
   const W=3508,H=2480,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),cx=W/2;
@@ -477,6 +484,7 @@ function route(){
   if(h==='ayuda')return help();
   if(h.startsWith('l-'))return lesson(h.slice(2));
   if(h==='p-verbos')return startSession({items:verbItems(),back:'#verbos',view:'verbs'});
+  if(h==='p-examen'&&!S.name){location.replace('#examen');return}
   if(h==='p-examen')return startSession({items:examItems(),back:'#examen',view:'exam',exam:true,review:false});
   if(h.startsWith('p-')){const l=byId(h.slice(2));if(l)return startSession({items:l.ex,back:'#l-'+l.id,lesson:l.id});}
   home();

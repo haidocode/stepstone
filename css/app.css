@@ -426,6 +426,7 @@ td:first-child{font-weight:600}
 .gloss b{display:block}.gloss span{color:var(--ink2);font-size:15.5px}
 .namebox{display:grid;gap:8px;margin-top:18px;text-align:left}
 .namebox label{font-weight:600;font-size:15px}
+.namebox small{color:var(--ink2);font-size:13px}
 .diploma img{border-radius:var(--r2);box-shadow:0 30px 60px -30px rgba(0,0,0,.45);margin-top:12px}
 footer.foot{padding:30px 0 50px;color:var(--ink2);font-size:14px;border-top:1px solid var(--line)}
 footer.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
